@@ -12,12 +12,12 @@ let supabase = null;
 let currentUser = null;
 let profile = null;
 let authMode = "login";
-let conversations = [];
-let friendships = [];
+let relay_conversations = [];
+let relay_friendships = [];
 let friendProfiles = {};
 let profilesById = {};
 let activeConversationId = null;
-let messages = [];
+let relay_messages = [];
 let messageChannel = null;
 let presenceChannel = null;
 let onlineIds = [];
@@ -49,7 +49,7 @@ function showConfigHelp() {
         '<div class="brand-lockup"><div class="brand-mark">r</div><div><div class="brand-name">relay</div><div class="brand-tag">CHAT WITH YOUR PEOPLE</div></div></div>' +
         '<div class="setup-icon">⚙</div>' +
         '<h1>One quick connection step.</h1>' +
-        '<p>Relay is ready, but it needs your Supabase project details before accounts and messages can work.</p>' +
+        '<p>Relay is ready, but it needs your Supabase project details before accounts and relay_messages can work.</p>' +
         '<ol class="setup-steps">' +
           '<li>Create a Supabase project.</li>' +
           '<li>Open the Supabase SQL Editor and run <strong>supabase/setup.sql</strong> from this repository.</li>' +
@@ -106,15 +106,15 @@ async function handleSession(session) {
   if (!session) {
     cleanupChannels();
     activeConversationId = null;
-    conversations = [];
-    friendships = [];
+    relay_conversations = [];
+    relay_friendships = [];
     renderAuth();
     return;
   }
   if (currentUser && currentUser.id === session.user.id && document.getElementById("app-shell")) return;
   cleanupChannels();
   currentUser = session.user;
-  const result = await supabase.from("profiles").select("id, username, theme").eq("id", currentUser.id).single();
+  const result = await supabase.from("relay_profiles").select("id, username, theme").eq("id", currentUser.id).single();
   if (result.error || !result.data) {
     renderAuth("Your profile could not be loaded. Check that you ran the complete Supabase setup.sql file.", true);
     return;
@@ -154,11 +154,11 @@ function getConversationInitial(conversation) {
 function renderSidebar() {
   const el = document.getElementById("sidebar-content");
   if (!el) return;
-  const pendingCount = friendships.filter(function (f) {
+  const pendingCount = relay_friendships.filter(function (f) {
     return f.addressee_id === currentUser.id && f.status === "pending";
   }).length;
 
-  const chatRows = conversations.map(function (conversation) {
+  const chatRows = relay_conversations.map(function (conversation) {
     const active = conversation.id === activeConversationId;
     const label = getConversationLabel(conversation);
     const preview = conversation.lastMessage || (conversation.kind === "group" ? "Group conversation" : "Say hello 👋");
@@ -169,7 +169,7 @@ function renderSidebar() {
     '</button>';
   }).join("");
 
-  const friendRows = friendships.filter(function (f) { return f.status === "accepted"; }).map(function (f) {
+  const friendRows = relay_friendships.filter(function (f) { return f.status === "accepted"; }).map(function (f) {
     const friendId = f.requester_id === currentUser.id ? f.addressee_id : f.requester_id;
     const friend = friendProfiles[friendId];
     if (!friend) return "";
@@ -191,7 +191,7 @@ function renderSidebar() {
     '<div class="sidebar-tools"><button class="tool-button" data-action="open-add-friend"><span>＋</span> Add friend</button><button class="tool-button" data-action="open-requests">Requests ' + (pendingCount ? '<b class="count-badge">' + pendingCount + '</b>' : '') + '</button></div>' +
     '<div class="section-heading"><span>YOUR CHATS</span><button class="tiny-action" data-action="open-group" title="New group">＋</button></div>' +
     '<div class="chat-list">' + (chatRows || '<div class="list-empty">No chats yet. Add a friend to start one.</div>') + '</div>' +
-    '<div class="section-heading friends-heading"><span>FRIENDS</span><span class="section-count">' + friendships.filter(function (f) { return f.status === "accepted"; }).length + '</span></div>' +
+    '<div class="section-heading friends-heading"><span>FRIENDS</span><span class="section-count">' + relay_friendships.filter(function (f) { return f.status === "accepted"; }).length + '</span></div>' +
     '<div class="friend-list">' + (friendRows || '<div class="list-empty">Your friend list is empty for now.</div>') + '</div>' +
     '<div class="sidebar-bottom"><span class="live-pulse"></span><span>' + onlineCount + ' online in Relay</span><span class="sidebar-version">LIVE</span></div>';
 }
@@ -199,7 +199,7 @@ function renderSidebar() {
 function renderMain() {
   const main = document.getElementById("main-panel");
   if (!main) return;
-  const conversation = conversations.find(function (item) { return item.id === activeConversationId; });
+  const conversation = relay_conversations.find(function (item) { return item.id === activeConversationId; });
   if (!conversation) {
     main.innerHTML =
       '<div class="welcome-panel">' +
@@ -220,7 +220,7 @@ function renderMain() {
       '<div class="chat-header-person"><span class="avatar avatar-header">' + escapeHtml(getConversationInitial(conversation)) + '</span><div><h2>' + escapeHtml(label) + '</h2><p>' + (conversation.kind === "group" ? escapeHtml(conversation.members.length + " members · " + memberText) : "Direct conversation") + '</p></div></div>' +
       '<div class="header-live"><span class="live-pulse"></span> LIVE</div>' +
     '</header>' +
-    '<section class="messages-area" id="messages-area"><div class="messages-loading">Loading messages…</div></section>' +
+    '<section class="relay_messages-area" id="relay_messages-area"><div class="relay_messages-loading">Loading relay_messages…</div></section>' +
     '<form class="composer" data-form="send-message">' +
       '<label class="composer-box"><textarea name="body" rows="1" maxlength="2000" placeholder="Write a message…" required></textarea><span class="composer-hint">Enter to send · Shift + Enter for a new line</span></label>' +
       '<button class="send-button" type="submit" aria-label="Send message">↑</button>' +
@@ -238,13 +238,13 @@ function renderMain() {
 }
 
 function renderMessages() {
-  const area = document.getElementById("messages-area");
+  const area = document.getElementById("relay_messages-area");
   if (!area) return;
-  if (!messages.length) {
+  if (!relay_messages.length) {
     area.innerHTML = '<div class="first-message"><div class="first-message-icon">✦</div><h3>This is the start of something.</h3><p>Send the first message and get the chat going.</p></div>';
     return;
   }
-  area.innerHTML = '<div class="message-list">' + messages.map(function (message) {
+  area.innerHTML = '<div class="message-list">' + relay_messages.map(function (message) {
     const own = message.sender_id === currentUser.id;
     const sender = profilesById[message.sender_id];
     const senderName = sender ? sender.username : "Friend";
@@ -252,7 +252,7 @@ function renderMessages() {
     return '<article class="message-row ' + (own ? "message-own" : "") + '">' +
       (!own ? '<span class="message-avatar">' + escapeHtml(senderName.slice(0, 1).toUpperCase()) + '</span>' : '') +
       '<div class="message-content">' +
-        (!own && conversations.find(function (c) { return c.id === activeConversationId; }).kind === "group" ? '<div class="message-sender">' + escapeHtml(senderName) + '</div>' : '') +
+        (!own && relay_conversations.find(function (c) { return c.id === activeConversationId; }).kind === "group" ? '<div class="message-sender">' + escapeHtml(senderName) + '</div>' : '') +
         '<div class="bubble">' + escapeHtml(message.body).replace(/\n/g, "<br />") + '</div>' +
         '<div class="message-time">' + time + '</div>' +
       '</div>' +
@@ -289,7 +289,7 @@ function renderAddFriendModal(resultsHtml) {
 }
 
 function getRelationship(userId) {
-  return friendships.find(function (f) {
+  return relay_friendships.find(function (f) {
     return (f.requester_id === userId && f.addressee_id === currentUser.id) ||
       (f.requester_id === currentUser.id && f.addressee_id === userId);
   });
@@ -313,7 +313,7 @@ function renderSearchResults(users) {
 }
 
 function renderRequestsModal() {
-  const incoming = friendships.filter(function (f) { return f.addressee_id === currentUser.id && f.status === "pending"; });
+  const incoming = relay_friendships.filter(function (f) { return f.addressee_id === currentUser.id && f.status === "pending"; });
   const content = incoming.map(function (f) {
     const sender = friendProfiles[f.requester_id];
     if (!sender) return "";
@@ -326,7 +326,7 @@ function renderRequestsModal() {
 }
 
 function renderGroupModal() {
-  const friends = friendships.filter(function (f) { return f.status === "accepted"; }).map(function (f) {
+  const friends = relay_friendships.filter(function (f) { return f.status === "accepted"; }).map(function (f) {
     const friendId = f.requester_id === currentUser.id ? f.addressee_id : f.requester_id;
     return friendProfiles[friendId];
   }).filter(Boolean);
@@ -362,17 +362,17 @@ function renderSettingsModal() {
 }
 
 async function refreshFriendships() {
-  const result = await supabase.from("friendships").select("*").or("requester_id.eq." + currentUser.id + ",addressee_id.eq." + currentUser.id);
+  const result = await supabase.from("relay_friendships").select("*").or("requester_id.eq." + currentUser.id + ",addressee_id.eq." + currentUser.id);
   if (result.error) throw result.error;
-  friendships = result.data || [];
-  const ids = Array.from(new Set(friendships.map(function (f) {
+  relay_friendships = result.data || [];
+  const ids = Array.from(new Set(relay_friendships.map(function (f) {
     return f.requester_id === currentUser.id ? f.addressee_id : f.requester_id;
   })));
   friendProfiles = {};
   profilesById = {};
   profilesById[currentUser.id] = profile;
   if (ids.length) {
-    const people = await supabase.from("profiles").select("id,username,theme").in("id", ids);
+    const people = await supabase.from("relay_profiles").select("id,username,theme").in("id", ids);
     if (people.error) throw people.error;
     (people.data || []).forEach(function (person) {
       friendProfiles[person.id] = person;
@@ -382,28 +382,28 @@ async function refreshFriendships() {
 }
 
 async function refreshConversations() {
-  const own = await supabase.from("conversation_members").select("conversation_id").eq("user_id", currentUser.id);
+  const own = await supabase.from("relay_conversation_members").select("conversation_id").eq("user_id", currentUser.id);
   if (own.error) throw own.error;
   const ids = Array.from(new Set((own.data || []).map(function (row) { return row.conversation_id; })));
-  conversations = [];
+  relay_conversations = [];
   if (!ids.length) return;
-  const convResult = await supabase.from("conversations").select("*").in("id", ids).order("created_at", { ascending: false });
+  const convResult = await supabase.from("relay_conversations").select("*").in("id", ids).order("created_at", { ascending: false });
   if (convResult.error) throw convResult.error;
-  const memberResult = await supabase.from("conversation_members").select("conversation_id,user_id").in("conversation_id", ids);
+  const memberResult = await supabase.from("relay_conversation_members").select("conversation_id,user_id").in("conversation_id", ids);
   if (memberResult.error) throw memberResult.error;
   const memberIds = Array.from(new Set((memberResult.data || []).map(function (m) { return m.user_id; })));
   const missing = memberIds.filter(function (id) { return !profilesById[id]; });
   if (missing.length) {
-    const people = await supabase.from("profiles").select("id,username,theme").in("id", missing);
+    const people = await supabase.from("relay_profiles").select("id,username,theme").in("id", missing);
     if (people.error) throw people.error;
     (people.data || []).forEach(function (p) { profilesById[p.id] = p; });
   }
-  const latest = await supabase.from("messages").select("conversation_id,body,created_at").in("conversation_id", ids).order("created_at", { ascending: false }).limit(150);
+  const latest = await supabase.from("relay_messages").select("conversation_id,body,created_at").in("conversation_id", ids).order("created_at", { ascending: false }).limit(150);
   const latestByConversation = {};
   (latest.data || []).forEach(function (m) {
     if (!latestByConversation[m.conversation_id]) latestByConversation[m.conversation_id] = m;
   });
-  conversations = (convResult.data || []).map(function (conversation) {
+  relay_conversations = (convResult.data || []).map(function (conversation) {
     const memberRows = (memberResult.data || []).filter(function (m) { return m.conversation_id === conversation.id; });
     const latestMessage = latestByConversation[conversation.id];
     return Object.assign({}, conversation, {
@@ -421,7 +421,7 @@ async function refreshAll() {
     await refreshFriendships();
     await refreshConversations();
     renderSidebar();
-    if (activeConversationId && !conversations.some(function (c) { return c.id === activeConversationId; })) {
+    if (activeConversationId && !relay_conversations.some(function (c) { return c.id === activeConversationId; })) {
       activeConversationId = null;
     }
     renderMain();
@@ -433,34 +433,34 @@ async function refreshAll() {
 
 async function selectConversation(id) {
   activeConversationId = id;
-  messages = [];
+  relay_messages = [];
   renderSidebar();
   renderMain();
   await loadMessages(id);
 }
 
 async function loadMessages(id) {
-  const result = await supabase.from("messages").select("id,conversation_id,sender_id,body,created_at").eq("conversation_id", id).order("created_at", { ascending: true }).limit(200);
+  const result = await supabase.from("relay_messages").select("id,conversation_id,sender_id,body,created_at").eq("conversation_id", id).order("created_at", { ascending: true }).limit(200);
   if (result.error) {
-    toast(result.error.message || "Could not load messages.", true);
+    toast(result.error.message || "Could not load relay_messages.", true);
     return;
   }
   if (activeConversationId !== id) return;
-  messages = result.data || [];
+  relay_messages = result.data || [];
   renderMessages();
 }
 
 function startRealtime() {
-  messageChannel = supabase.channel("relay-live-messages")
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, function (payload) {
+  messageChannel = supabase.channel("relay-live-relay_messages")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "relay_messages" }, function (payload) {
       const message = payload.new;
-      const conversation = conversations.find(function (c) { return c.id === message.conversation_id; });
+      const conversation = relay_conversations.find(function (c) { return c.id === message.conversation_id; });
       if (!conversation) return;
       conversation.lastMessage = message.body;
       conversation.lastMessageAt = message.created_at;
-      conversations.sort(function (a, b) { return new Date(b.lastMessageAt) - new Date(a.lastMessageAt); });
-      if (activeConversationId === message.conversation_id && !messages.some(function (m) { return m.id === message.id; })) {
-        messages.push(message);
+      relay_conversations.sort(function (a, b) { return new Date(b.lastMessageAt) - new Date(a.lastMessageAt); });
+      if (activeConversationId === message.conversation_id && !relay_messages.some(function (m) { return m.id === message.id; })) {
+        relay_messages.push(message);
         renderMessages();
       }
       renderSidebar();
@@ -480,7 +480,7 @@ function startRealtime() {
 }
 
 async function createDirectChat(userId) {
-  const result = await supabase.rpc("create_direct_conversation", { other_user_id: userId });
+  const result = await supabase.rpc("relay_create_direct_conversation", { other_user_id: userId });
   if (result.error) {
     toast(result.error.message || "Could not start the conversation.", true);
     return;
@@ -494,14 +494,14 @@ async function createDirectChat(userId) {
 async function sendFriendRequest(userId) {
   const existing = getRelationship(userId);
   if (existing && existing.status === "pending" && existing.addressee_id === currentUser.id) {
-    const accepted = await supabase.from("friendships").update({ status: "accepted" }).eq("id", existing.id);
+    const accepted = await supabase.from("relay_friendships").update({ status: "accepted" }).eq("id", existing.id);
     if (accepted.error) return toast(accepted.error.message, true);
     toast("Friend request accepted!");
   } else if (existing) {
     toast(existing.status === "accepted" ? "You are already friends." : "That request has already been sent.");
     return;
   } else {
-    const created = await supabase.from("friendships").insert({ requester_id: currentUser.id, addressee_id: userId, status: "pending" });
+    const created = await supabase.from("relay_friendships").insert({ requester_id: currentUser.id, addressee_id: userId, status: "pending" });
     if (created.error) return toast(created.error.message || "Could not send the request.", true);
     toast("Friend request sent!");
   }
@@ -512,7 +512,7 @@ async function sendFriendRequest(userId) {
 }
 
 async function updateRequest(id, status) {
-  const result = await supabase.from("friendships").update({ status: status }).eq("id", id);
+  const result = await supabase.from("relay_friendships").update({ status: status }).eq("id", id);
   if (result.error) {
     toast(result.error.message || "Could not update the request.", true);
     return;
@@ -558,7 +558,7 @@ async function handleSubmit(event) {
   if (type === "search-users") {
     const query = String(data.get("query") || "").trim();
     if (!query) return;
-    const result = await supabase.from("profiles").select("id,username").ilike("username", query + "%").neq("id", currentUser.id).limit(12);
+    const result = await supabase.from("relay_profiles").select("id,username").ilike("username", query + "%").neq("id", currentUser.id).limit(12);
     if (result.error) {
       toast(result.error.message || "Search failed.", true);
       return;
@@ -571,7 +571,7 @@ async function handleSubmit(event) {
     const name = String(data.get("groupName") || "").trim();
     const members = data.getAll("memberIds").map(String);
     if (members.length < 1) return toast("Choose at least one friend.", true);
-    const result = await supabase.rpc("create_group_conversation", { group_name: name, member_ids: members });
+    const result = await supabase.rpc("relay_create_group_conversation", { group_name: name, member_ids: members });
     if (result.error) return toast(result.error.message || "Could not create the group.", true);
     closeModal();
     await refreshConversations();
@@ -584,15 +584,15 @@ async function handleSubmit(event) {
     if (!body || !activeConversationId) return;
     const sendButton = form.querySelector("button[type=submit]");
     if (sendButton) sendButton.disabled = true;
-    const result = await supabase.from("messages").insert({
+    const result = await supabase.from("relay_messages").insert({
       conversation_id: activeConversationId,
       sender_id: currentUser.id,
       body: body
     }).select("id,conversation_id,sender_id,body,created_at").single();
     if (sendButton) sendButton.disabled = false;
     if (result.error) return toast(result.error.message || "Message did not send.", true);
-    if (!messages.some(function (m) { return m.id === result.data.id; })) messages.push(result.data);
-    const conversation = conversations.find(function (c) { return c.id === activeConversationId; });
+    if (!relay_messages.some(function (m) { return m.id === result.data.id; })) relay_messages.push(result.data);
+    const conversation = relay_conversations.find(function (c) { return c.id === activeConversationId; });
     if (conversation) {
       conversation.lastMessage = body;
       conversation.lastMessageAt = result.data.created_at;
@@ -606,7 +606,7 @@ async function handleSubmit(event) {
     const username = String(data.get("newUsername") || "").trim().toLowerCase();
     if (!validUsername(username)) return toast("Use 3–20 letters, numbers, or underscores.", true);
     if (username === profile.username) return toast("That is already your username.");
-    const result = await supabase.rpc("change_my_username", { new_username: username });
+    const result = await supabase.rpc("relay_change_my_username", { new_username: username });
     if (result.error) return toast(result.error.message || "Could not change username.", true);
     profile.username = username;
     profilesById[currentUser.id] = profile;
@@ -664,7 +664,7 @@ root.addEventListener("click", function (event) {
     const newTheme = button.dataset.theme;
     profile.theme = newTheme;
     applyTheme(newTheme);
-    supabase.from("profiles").update({ theme: newTheme }).eq("id", currentUser.id).then(function (result) {
+    supabase.from("relay_profiles").update({ theme: newTheme }).eq("id", currentUser.id).then(function (result) {
       if (result.error) toast("Theme changed for now, but could not be saved.", true);
     });
     renderSettingsModal();
