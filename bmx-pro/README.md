@@ -1,4 +1,4 @@
-# BMX PRO
+# FULLSEND BMX
 
 A responsive BMX racing dashboard for race results, training sessions, rider profiles and an event calendar.
 
