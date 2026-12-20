@@ -43,7 +43,7 @@ main{min-width:0}.topbar{height:76px;border-bottom:1px solid var(--line);display
   <div class="sidebar-bottom"><div class="mini-profile"><div class="avatar">JF</div><div><strong>James Flynt</strong><small>Rider · #70</small></div></div></div>
 </aside>
 <main>
-<header class="topbar"><div class="brand"><div class="brand-mark">BP</div><div class="brand-name">FULLSEND <span>BMX</span></div></div><div class="top-title">RIDER COMMAND CENTER</div><div class="top-right"><span class="status"><i></i>LOCAL DEMO MODE</span><button class="btn small menu-btn" id="menuBtn">Menu</button></div></header>
+<header class="topbar"><div class="brand"><div class="brand-mark">BP</div><div class="brand-name">FULLSEND <span>BMX</span></div></div><div class="top-title">RIDER COMMAND CENTER</div><div class="top-right"><span class="status" id="accountStatus"><i></i>LOCAL DEMO MODE</span><button class="btn small" id="accountBtn">Connect account</button><button class="btn small menu-btn" id="menuBtn">Menu</button></div></header>
 <div class="content">
 <section class="page active" id="page-overview">
   <div class="page-head"><div><div class="eyebrow">RIDER COMMAND CENTER</div><h1>Let's get after it.</h1><p>Your racing season, training and progress — all in one place.</p></div><button class="btn primary" data-go="training">＋ Log a session</button></div>
@@ -85,12 +85,27 @@ main{min-width:0}.topbar{height:76px;border-bottom:1px solid var(--line);display
 </div>
 <nav class="mobile-nav" id="mobileNav"><button class="active" data-page="overview"><span>▦</span>Home</button><button data-page="results"><span>🏁</span>Results</button><button data-page="training"><span>↗</span>Training</button><button data-page="riders"><span>♙</span>Riders</button><button data-page="events"><span>▣</span>Events</button></nav>
 <div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL="https://hzjhzehsaktmmqhrnktf.supabase.co";
+const SUPABASE_KEY="sb_publishable_SdMYXhRSTuEAsazhgC1TTA_2jORwES2";
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let supabaseUser=null;
+let cloudBusy=false;
+function setAccountStatus(label){const el=document.getElementById("accountStatus");if(el)el.innerHTML="<i></i>"+esc(label);const b=document.getElementById("accountBtn");if(b)b.textContent=supabaseUser?"Account / sign out":"Connect account"}
+async function syncCloud(){if(!supabaseUser||cloudBusy)return;cloudBusy=true;setAccountStatus("SYNCING");try{const {error}=await supabaseClient.from("bmx_user_data").upsert({user_id:supabaseUser.id,data,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(error)throw error;setAccountStatus("CLOUD SYNC ON")}catch(err){console.error(err);setAccountStatus("SYNC ERROR");toast("Cloud sync failed: "+(err.message||"Try again"))}finally{cloudBusy=false}}
+async function loadCloud(){if(!supabaseUser)return;setAccountStatus("LOADING");try{const {data:row,error}=await supabaseClient.from("bmx_user_data").select("data").eq("user_id",supabaseUser.id).maybeSingle();if(error)throw error;if(row&&row.data){data=row.data;localStorage.setItem(KEY,JSON.stringify(data));render()}else{await syncCloud();return}setAccountStatus("CLOUD SYNC ON")}catch(err){console.error(err);setAccountStatus("SYNC ERROR");toast("Could not load cloud data: "+(err.message||"Check connection"))}}
+function openAccount(){if(supabaseUser){const modal=document.createElement("div");modal.style.cssText="position:fixed;inset:0;background:#000b;z-index:40;display:grid;place-items:center;padding:16px";modal.innerHTML='<div class="card" style="width:min(420px,100%)"><div class="card-head"><h3>FULLSEND account</h3><button class="btn small" id="accountClose">✕</button></div><p class="muted">Signed in as '+esc(supabaseUser.email||"your account")+'</p><p class="muted">Your race results, training and riders are syncing to the cloud.</p><div class="form-actions"><button class="btn" id="accountSignOut">Sign out</button></div></div>';document.body.appendChild(modal);modal.querySelector("#accountClose").onclick=()=>modal.remove();modal.querySelector("#accountSignOut").onclick=async()=>{await supabaseClient.auth.signOut();modal.remove();toast("Signed out")};return}
+const modal=document.createElement("div");modal.style.cssText="position:fixed;inset:0;background:#000b;z-index:40;display:grid;place-items:center;padding:16px";modal.innerHTML='<div class="card" style="width:min(440px,100%)"><div class="card-head"><h3>Connect FULLSEND BMX</h3><button class="btn small" id="accountClose">✕</button></div><p class="muted">Sign in with an email link to back up your race results and training, and sync them across devices.</p><form id="accountForm"><div class="field"><label for="accountEmail">EMAIL ADDRESS</label><input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com" required></div><div class="form-actions"><button type="button" class="btn" id="accountCancel">Cancel</button><button class="btn primary" type="submit">Email me a sign-in link</button></div></form><p class="muted" style="font-size:11px;margin-top:12px">Use an email account you are allowed to use. Check your inbox for the secure sign-in link.</p></div>';document.body.appendChild(modal);const close=()=>modal.remove();modal.querySelector("#accountClose").onclick=close;modal.querySelector("#accountCancel").onclick=close;modal.querySelector("#accountForm").onsubmit=async e=>{e.preventDefault();const email=modal.querySelector("#accountEmail").value.trim();const btn=modal.querySelector("button[type=submit]");btn.disabled=true;btn.textContent="Sending…";const {error}=await supabaseClient.auth.signInWithOtp({email,options:{emailRedirectTo:window.location.origin}});if(error){toast(error.message);btn.disabled=false;btn.textContent="Email me a sign-in link"}else{close();toast("Sign-in link sent. Check your email.")}}}
+supabaseClient.auth.getSession().then(({data:{session}})=>{if(session){supabaseUser=session.user;setAccountStatus("LOADING");loadCloud()}else setAccountStatus("LOCAL DEMO MODE")});
+supabaseClient.auth.onAuthStateChange((event,session)=>{supabaseUser=session?.user||null;if(supabaseUser){setAccountStatus("LOADING");setTimeout(loadCloud,0)}else setAccountStatus("LOCAL DEMO MODE")});
+document.getElementById("accountBtn").addEventListener("click",openAccount);
 const KEY='bmxpro-v1';
 const starter={riders:[{id:'james',name:'James Flynt',number:'70',team:'Chehalem Valley BMX',className:'Rider'}],results:[],sessions:[],events:[]};
 let data;
 try{data=JSON.parse(localStorage.getItem(KEY))||structuredClone(starter)}catch{data=structuredClone(starter)}
-function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render();if(supabaseUser)syncCloud()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
 function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'})}
