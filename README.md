@@ -17,9 +17,9 @@ Relay is a browser-based chat app designed to deploy directly from this GitHub r
 
 ## 1. Create the chat database
 
-1. Open https://supabase.com/ and create a new project.
+1. Open the existing Pulse Chat Supabase project: https://supabase.com/dashboard/project/lsqoquembrbkacuxtnny.
 2. Open the project's SQL Editor.
-3. Open the file supabase/setup.sql in this repository, copy the entire file, paste it into the SQL Editor, and run it.
+3. The Relay tables have already been created. If setting up again, open supabase/setup.sql, copy the entire file, paste it into the SQL Editor, and run it. Relay uses its own relay_* tables and does not replace Pulse Chat's profiles, rooms, or messages.
 4. In Supabase, open Authentication → Providers → Email. Keep sign-ups enabled and turn **Confirm email** off. Relay uses generated, non-deliverable login identifiers so people can use usernames instead of email addresses.
 5. In Authentication → URL Configuration, set the Site URL to your Netlify site URL after Netlify has created it.
 
@@ -27,13 +27,7 @@ The SQL creates the profile, friend, conversation, and message tables, enables R
 
 ## 2. Connect the website to Supabase
 
-1. In the Supabase project, open Project Settings → API.
-2. Copy the Project URL.
-3. Copy the anon/public or publishable key.
-4. Open config.js in this repository and replace the two placeholder values:
-
-   - SUPABASE_URL: your Project URL
-   - SUPABASE_ANON_KEY: your anon/public or publishable key
+1. The repository's config.js is already connected to the Pulse Chat Supabase project with its public publishable key. Do not replace it unless rotating the key.
 
 The browser key is expected to be public. Database access is protected by the RLS policies in supabase/setup.sql. **Never put a service_role key in config.js, app.js, or any browser file.** Relay does not need a service_role key.
 
