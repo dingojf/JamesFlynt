@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101311">
-<meta name="description" content="BMX PRO — your racing, training and rider stats in one place.">
-<title>BMX PRO — Ride. Race. Repeat.</title>
+<meta name="description" content="FULLSEND BMX — your racing, training and rider stats in one place.">
+<title>FULLSEND BMX — Ride. Race. Repeat.</title>
 <style>
 :root{--bg:#0b0e0c;--panel:#141915;--panel2:#1a211c;--line:#29332c;--muted:#8e9b91;--text:#f3f7f3;--green:#b7ff39;--green2:#8fd51e;--red:#ff5b55;--radius:18px}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -32,7 +32,7 @@ main{min-width:0}.topbar{height:76px;border-bottom:1px solid var(--line);display
 <body>
 <div class="app">
 <aside class="sidebar">
-  <div class="brand"><div class="brand-mark">BP</div><div class="brand-name">BMX <span>PRO</span></div></div>
+  <div class="brand"><div class="brand-mark">BP</div><div class="brand-name">FULLSEND <span>BMX</span></div></div>
   <div><div class="nav-label">RACE HQ</div><nav class="nav" id="sideNav">
     <button class="active" data-page="overview"><span class="nav-icon">▦</span>Overview</button>
     <button data-page="results"><span class="nav-icon">🏁</span>Race results</button>
@@ -43,7 +43,7 @@ main{min-width:0}.topbar{height:76px;border-bottom:1px solid var(--line);display
   <div class="sidebar-bottom"><div class="mini-profile"><div class="avatar">JF</div><div><strong>James Flynt</strong><small>Rider · #70</small></div></div></div>
 </aside>
 <main>
-<header class="topbar"><div class="brand"><div class="brand-mark">BP</div><div class="brand-name">BMX <span>PRO</span></div></div><div class="top-title">RIDER COMMAND CENTER</div><div class="top-right"><span class="status"><i></i>LOCAL DEMO MODE</span><button class="btn small menu-btn" id="menuBtn">Menu</button></div></header>
+<header class="topbar"><div class="brand"><div class="brand-mark">BP</div><div class="brand-name">FULLSEND <span>BMX</span></div></div><div class="top-title">RIDER COMMAND CENTER</div><div class="top-right"><span class="status"><i></i>LOCAL DEMO MODE</span><button class="btn small menu-btn" id="menuBtn">Menu</button></div></header>
 <div class="content">
 <section class="page active" id="page-overview">
   <div class="page-head"><div><div class="eyebrow">RIDER COMMAND CENTER</div><h1>Let's get after it.</h1><p>Your racing season, training and progress — all in one place.</p></div><button class="btn primary" data-go="training">＋ Log a session</button></div>
@@ -125,7 +125,7 @@ function openForm(type){
  const modal=document.createElement('div');modal.id='formModal';modal.style.cssText='position:fixed;inset:0;background:#000b;z-index:30;display:grid;place-items:center;padding:16px';
  modal.innerHTML='<div class="card" style="width:min(520px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 80px #000"><div class="card-head"><h3>'+c.title+'</h3><button class="btn small" id="closeForm">✕</button></div><form id="entryForm"><div class="form-grid">'+fields+'</div><div class="form-actions"><button type="button" class="btn" id="cancelForm">Cancel</button><button class="btn primary" type="submit">Save entry</button></div></form></div>';
  document.body.appendChild(modal);const close=()=>modal.remove();modal.querySelector('#closeForm').onclick=close;modal.querySelector('#cancelForm').onclick=close;modal.addEventListener('click',e=>{if(e.target===modal)close()});
- modal.querySelector('form').onsubmit=e=>{e.preventDefault();const v={};c.fields.forEach(([id])=>v[id]=modal.querySelector('#f-'+id).value.trim());if(type==='race'){if(!v.event||!v.date||!v.place||Number(v.place)<1)return;data.results.push({...v,id:crypto.randomUUID()})}if(type==='session'){if(!v.date||!v.hours||Number(v.hours)<=0)return;data.sessions.push({...v,id:crypto.randomUUID()})}if(type==='rider'){if(!v.name)return;data.riders.push({...v,id:crypto.randomUUID()})}if(type==='event'){if(!v.name||!v.date)return;data.events.push({...v,id:crypto.randomUUID()})}close();save();toast('Saved to your BMX PRO log')};
+ modal.querySelector('form').onsubmit=e=>{e.preventDefault();const v={};c.fields.forEach(([id])=>v[id]=modal.querySelector('#f-'+id).value.trim());if(type==='race'){if(!v.event||!v.date||!v.place||Number(v.place)<1)return;data.results.push({...v,id:crypto.randomUUID()})}if(type==='session'){if(!v.date||!v.hours||Number(v.hours)<=0)return;data.sessions.push({...v,id:crypto.randomUUID()})}if(type==='rider'){if(!v.name)return;data.riders.push({...v,id:crypto.randomUUID()})}if(type==='event'){if(!v.name||!v.date)return;data.events.push({...v,id:crypto.randomUUID()})}close();save();toast('Saved to your FULLSEND BMX log')};
 }
 render();
 </script>
