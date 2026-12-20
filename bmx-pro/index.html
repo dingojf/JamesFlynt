@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101311">
+<meta name="description" content="BMX PRO — your racing, training and rider stats in one place.">
+<title>BMX PRO — Ride. Race. Repeat.</title>
+<style>
+:root{--bg:#0b0e0c;--panel:#141915;--panel2:#1a211c;--line:#29332c;--muted:#8e9b91;--text:#f3f7f3;--green:#b7ff39;--green2:#8fd51e;--red:#ff5b55;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.app{min-height:100vh;display:grid;grid-template-columns:248px 1fr}
+.sidebar{background:#101511;border-right:1px solid var(--line);padding:26px 18px;display:flex;flex-direction:column;gap:28px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:11px;padding:0 8px}.brand-mark{width:39px;height:39px;border-radius:12px;background:var(--green);color:#101510;display:grid;place-items:center;font-weight:1000;font-style:italic;letter-spacing:-2px;font-size:19px;transform:skew(-7deg)}.brand-name{font-weight:950;letter-spacing:1.4px;font-size:18px}.brand-name span{color:var(--green)}
+.nav-label{font-size:10px;letter-spacing:1.8px;color:#69756c;font-weight:800;padding:0 11px;margin-bottom:7px}.nav{display:grid;gap:5px}.nav button{border:0;background:transparent;color:#aab5ac;text-align:left;padding:12px 13px;border-radius:11px;display:flex;gap:12px;align-items:center;font-weight:650}.nav button:hover,.nav button.active{background:#202a21;color:var(--green)}.nav-icon{width:19px;text-align:center;font-size:16px}.sidebar-bottom{margin-top:auto}.mini-profile{display:flex;gap:11px;align-items:center;padding:13px;border:1px solid var(--line);border-radius:14px;background:#151c16}.avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#d4ff81,#4c7b1c);color:#18210e;display:grid;place-items:center;font-weight:900}.mini-profile strong{display:block;font-size:13px}.mini-profile small{color:var(--muted)}
+main{min-width:0}.topbar{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 38px;gap:16px}.eyebrow{font-size:10px;letter-spacing:2px;color:var(--green);font-weight:900}.top-title{font-size:14px;color:#aab5ac;font-weight:700}.top-right{display:flex;align-items:center;gap:12px}.status{border:1px solid #35432f;border-radius:30px;padding:7px 11px;color:#c8d6c9;font-size:11px;font-weight:700}.status i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:7px}.menu-btn{display:none}
+.content{max-width:1440px;margin:auto;padding:34px 38px 60px}.page{display:none}.page.active{display:block}.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:26px}.page-head h1{font-size:clamp(27px,4vw,39px);line-height:1.05;margin:7px 0 8px;letter-spacing:-1.4px}.page-head p{color:var(--muted);margin:0}.btn{border:1px solid var(--line);background:#202820;color:var(--text);padding:11px 16px;border-radius:11px;font-weight:800}.btn:hover{border-color:var(--green);color:var(--green)}.btn.primary{background:var(--green);color:#10150d;border-color:var(--green)}.btn.primary:hover{background:#cbff70;color:#10150d}.btn.small{padding:8px 11px;font-size:12px}
+.hero{position:relative;overflow:hidden;background:linear-gradient(112deg,#1c281a 0%,#141b15 55%,#182019 100%);border:1px solid #354332;border-radius:22px;padding:29px 31px;display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:20px;min-height:188px}.hero:after{content:"70";position:absolute;right:7%;top:-44px;font-size:220px;font-weight:1000;line-height:1;color:#ffffff08;font-style:italic;pointer-events:none}.hero-copy{position:relative;z-index:1}.hero h2{font-size:clamp(24px,3vw,35px);letter-spacing:-1.2px;margin:8px 0}.hero p{color:#a8b5a9;margin:0 0 17px}.hero-tag{font-size:10px;font-weight:900;letter-spacing:1.7px;color:var(--green)}.plate{position:relative;z-index:1;background:var(--green);color:#10150d;width:114px;height:91px;clip-path:polygon(9% 0,91% 0,100% 14%,100% 86%,91% 100%,9% 100%,0 86%,0 14%);display:grid;place-items:center;font-size:52px;font-weight:1000;font-style:italic;box-shadow:0 0 50px #b7ff3920}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:20px}.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}.stat{padding:17px 18px}.stat-label{color:var(--muted);font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase}.stat-value{font-size:29px;font-weight:900;letter-spacing:-1px;margin:7px 0 1px}.stat-note{font-size:11px;color:#829087}.stat-value.green{color:var(--green)}
+.grid-two{display:grid;grid-template-columns:1.25fr .75fr;gap:16px}.card{padding:20px}.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}.card h3{margin:0;font-size:15px;letter-spacing:-.2px}.muted{color:var(--muted)}.empty{border:1px dashed #3b493e;border-radius:13px;padding:25px;text-align:center;color:var(--muted)}.empty strong{display:block;color:#dce6dd;margin-bottom:5px}.empty .empty-icon{font-size:25px;margin-bottom:8px}
+.quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.quick{border:1px solid var(--line);border-radius:13px;padding:15px;background:#171e18;text-align:left;color:var(--text)}.quick:hover{border-color:var(--green)}.quick b{display:block;margin:8px 0 2px}.quick small{color:var(--muted)}.quick span{font-size:20px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:520px}th{text-align:left;color:#7f8d82;font-size:10px;letter-spacing:1px;text-transform:uppercase;padding:11px;border-bottom:1px solid var(--line)}td{padding:13px 11px;border-bottom:1px solid #222c24;color:#dce5dd;font-size:13px}tr:last-child td{border-bottom:0}.pill{display:inline-flex;padding:4px 8px;border-radius:30px;background:#263322;color:var(--green);font-size:10px;font-weight:800}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{display:grid;gap:6px}.field.full{grid-column:1/-1}.field label{font-size:11px;color:#aab6ac;font-weight:800;letter-spacing:.5px}.field input,.field select,.field textarea{width:100%;background:#0e130f;border:1px solid #344036;border-radius:10px;padding:11px 12px;color:var(--text);outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--green)}.form-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:16px}.notice{padding:12px 14px;border-radius:11px;background:#1d291b;border:1px solid #3b5131;color:#c6e6a1;font-size:12px;margin-bottom:15px}
+.rider-row{display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid #263027}.rider-row:last-child{border:0}.rider-row .avatar{flex:none}.rider-row .grow{flex:1;min-width:0}.rider-row strong{display:block}.rider-row small{color:var(--muted)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--green);color:#11180c;padding:11px 17px;border-radius:11px;font-weight:850;opacity:0;pointer-events:none;transition:.2s;z-index:20}.toast.show{opacity:1;transform:translate(-50%,0)}
+.mobile-nav{display:none}
+@media(max-width:1000px){.app{grid-template-columns:210px 1fr}.sidebar{padding:22px 12px}.content{padding:28px 24px}.topbar{padding:0 24px}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){.app{display:block}.sidebar{display:none}.topbar{height:64px;padding:0 17px}.menu-btn{display:inline-flex}.top-title{display:none}.content{padding:23px 15px 88px}.page-head{align-items:flex-start;flex-direction:column}.hero{padding:23px 20px;min-height:170px}.plate{width:80px;height:67px;font-size:37px}.hero:after{font-size:150px;right:12%;top:-15px}.stats{gap:9px}.stat{padding:14px}.stat-value{font-size:25px}.grid-two{grid-template-columns:1fr}.quick-grid{grid-template-columns:1fr 1fr}.mobile-nav{position:fixed;z-index:10;bottom:0;left:0;right:0;background:#111712;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:7px 4px max(7px,env(safe-area-inset-bottom))}.mobile-nav button{border:0;background:none;color:#89968b;font-size:10px;font-weight:750;display:grid;justify-items:center;gap:3px;padding:5px 0}.mobile-nav button span{font-size:17px}.mobile-nav button.active{color:var(--green)}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.top-right .status{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">BP</div><div class="brand-name">BMX <span>PRO</span></div></div>
+  <div><div class="nav-label">RACE HQ</div><nav class="nav" id="sideNav">
+    <button class="active" data-page="overview"><span class="nav-icon">▦</span>Overview</button>
+    <button data-page="results"><span class="nav-icon">🏁</span>Race results</button>
+    <button data-page="training"><span class="nav-icon">↗</span>Training log</button>
+    <button data-page="riders"><span class="nav-icon">♙</span>Riders</button>
+    <button data-page="events"><span class="nav-icon">▣</span>Race calendar</button>
+  </nav></div>
+  <div class="sidebar-bottom"><div class="mini-profile"><div class="avatar">JF</div><div><strong>James Flynt</strong><small>Rider · #70</small></div></div></div>
+</aside>
+<main>
+<header class="topbar"><div class="brand"><div class="brand-mark">BP</div><div class="brand-name">BMX <span>PRO</span></div></div><div class="top-title">RIDER COMMAND CENTER</div><div class="top-right"><span class="status"><i></i>LOCAL DEMO MODE</span><button class="btn small menu-btn" id="menuBtn">Menu</button></div></header>
+<div class="content">
+<section class="page active" id="page-overview">
+  <div class="page-head"><div><div class="eyebrow">RIDER COMMAND CENTER</div><h1>Let's get after it.</h1><p>Your racing season, training and progress — all in one place.</p></div><button class="btn primary" data-go="training">＋ Log a session</button></div>
+  <div class="hero"><div class="hero-copy"><div class="hero-tag">RIDER PROFILE · CHEHALEM VALLEY BMX</div><h2>JAMES FLYNT</h2><p>Race number 70 · BMX Racing</p><button class="btn primary" data-go="results">View race history&nbsp; →</button></div><div class="plate">70</div></div>
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Races logged</div><div class="stat-value green" id="statRaces">0</div><div class="stat-note">Your recorded race results</div></div>
+    <div class="stat"><div class="stat-label">Podium finishes</div><div class="stat-value" id="statPodiums">0</div><div class="stat-note">1st, 2nd or 3rd place</div></div>
+    <div class="stat"><div class="stat-label">Practice sessions</div><div class="stat-value" id="statSessions">0</div><div class="stat-note">Sessions in your training log</div></div>
+    <div class="stat"><div class="stat-label">Training time</div><div class="stat-value" id="statHours">0h</div><div class="stat-note">Total logged hours</div></div>
+  </div>
+  <div class="grid-two">
+    <div class="card"><div class="card-head"><h3>Recent race results</h3><button class="btn small" data-go="results">All results →</button></div><div id="recentResults" class="empty"><div class="empty-icon">🏁</div><strong>No races logged yet</strong>Add your first result to start building your race history.</div></div>
+    <div class="card"><div class="card-head"><h3>Quick actions</h3></div><div class="quick-grid">
+      <button class="quick" data-action="race"><span>🏁</span><b>Add result</b><small>Log a race finish</small></button>
+      <button class="quick" data-action="session"><span>⏱</span><b>Log practice</b><small>Track your training</small></button>
+      <button class="quick" data-go="riders"><span>♙</span><b>Rider list</b><small>Manage riders</small></button>
+    </div></div>
+  </div>
+</section>
+<section class="page" id="page-results">
+  <div class="page-head"><div><div class="eyebrow">RACE DAY DATA</div><h1>Race results</h1><p>Keep track of every gate drop and finish.</p></div><button class="btn primary" data-action="race">＋ Add result</button></div>
+  <div class="card"><div class="card-head"><h3>Your race history</h3><span class="muted" id="resultCount">0 results</span></div><div id="resultsTable" class="empty"><div class="empty-icon">🏆</div><strong>Your race history starts here</strong>Record your first race result to see it here.</div></div>
+</section>
+<section class="page" id="page-training">
+  <div class="page-head"><div><div class="eyebrow">GET FASTER EVERY SESSION</div><h1>Training log</h1><p>Record practice, work on goals and watch your consistency grow.</p></div><button class="btn primary" data-action="session">＋ Log session</button></div>
+  <div class="stats"><div class="stat"><div class="stat-label">Sessions</div><div class="stat-value green" id="trainSessions">0</div></div><div class="stat"><div class="stat-label">Hours trained</div><div class="stat-value" id="trainHours">0h</div></div></div>
+  <div class="card"><div class="card-head"><h3>Session history</h3></div><div id="trainingTable" class="empty"><div class="empty-icon">⚡</div><strong>No sessions yet</strong>Log your first practice session to start tracking progress.</div></div>
+</section>
+<section class="page" id="page-riders">
+  <div class="page-head"><div><div class="eyebrow">THE RIDER ROSTER</div><h1>Riders</h1><p>Keep a list of riders and the people you race with.</p></div><button class="btn primary" data-action="rider">＋ Add rider</button></div>
+  <div class="card"><div class="card-head"><h3>Rider directory</h3><span class="muted" id="riderCount">1 rider</span></div><div id="riderList"></div></div>
+</section>
+<section class="page" id="page-events">
+  <div class="page-head"><div><div class="eyebrow">WHAT'S NEXT</div><h1>Race calendar</h1><p>Add upcoming races so your season is all in one place.</p></div><button class="btn primary" data-action="event">＋ Add event</button></div>
+  <div class="card"><div class="card-head"><h3>Upcoming events</h3></div><div id="eventList" class="empty"><div class="empty-icon">📅</div><strong>No events added</strong>Add an upcoming race or practice date to your calendar.</div></div>
+</section>
+</div>
+</main>
+</div>
+<nav class="mobile-nav" id="mobileNav"><button class="active" data-page="overview"><span>▦</span>Home</button><button data-page="results"><span>🏁</span>Results</button><button data-page="training"><span>↗</span>Training</button><button data-page="riders"><span>♙</span>Riders</button><button data-page="events"><span>▣</span>Events</button></nav>
+<div class="toast" id="toast"></div>
+<script>
+const KEY='bmxpro-v1';
+const starter={riders:[{id:'james',name:'James Flynt',number:'70',team:'Chehalem Valley BMX',className:'Rider'}],results:[],sessions:[],events:[]};
+let data;
+try{data=JSON.parse(localStorage.getItem(KEY))||structuredClone(starter)}catch{data=structuredClone(starter)}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'})}
+document.addEventListener('click',e=>{const p=e.target.closest('[data-page],[data-go],[data-action]');if(!p)return;if(p.dataset.page)go(p.dataset.page);if(p.dataset.go)go(p.dataset.go);if(p.dataset.action)openForm(p.dataset.action)});
+document.getElementById('menuBtn').addEventListener('click',()=>go('overview'));
+function empty(icon,title,sub){return '<div class="empty"><div class="empty-icon">'+icon+'</div><strong>'+title+'</strong>'+sub+'</div>'}
+function render(){
+ const races=data.results.length,podiums=data.results.filter(r=>Number(r.place)<=3).length,sessions=data.sessions.length,hours=data.sessions.reduce((a,s)=>a+Number(s.hours||0),0);
+ document.getElementById('statRaces').textContent=races;document.getElementById('statPodiums').textContent=podiums;document.getElementById('statSessions').textContent=sessions;document.getElementById('statHours').textContent=hours.toFixed(1).replace(/\.0$/,'')+'h';
+ document.getElementById('trainSessions').textContent=sessions;document.getElementById('trainHours').textContent=hours.toFixed(1).replace(/\.0$/,'')+'h';
+ document.getElementById('resultCount').textContent=races+' result'+(races===1?'':'s');
+ const resultRows=data.results.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>'<tr><td>'+esc(r.date)+'</td><td>'+esc(r.event)+'</td><td>'+esc(r.className||'—')+'</td><td><span class="pill">'+esc(ordinal(r.place))+'</span></td></tr>').join('');
+ const tableHead='<div class="table-wrap"><table><thead><tr><th>Date</th><th>Event / track</th><th>Class</th><th>Finish</th></tr></thead><tbody>';
+ document.getElementById('resultsTable').innerHTML=races?tableHead+resultRows+'</tbody></table></div>':empty('🏆','Your race history starts here','Record your first race result to see it here.');
+ document.getElementById('recentResults').innerHTML=races?'<div class="table-wrap"><table><thead><tr><th>Event</th><th>Date</th><th>Finish</th></tr></thead><tbody>'+data.results.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4).map(r=>'<tr><td>'+esc(r.event)+'</td><td>'+esc(r.date)+'</td><td><span class="pill">'+esc(ordinal(r.place))+'</span></td></tr>').join('')+'</tbody></table></div>':empty('🏁','No races logged yet','Add your first result to start building your race history.');
+ document.getElementById('trainingTable').innerHTML=sessions?'<div class="table-wrap"><table><thead><tr><th>Date</th><th>Focus</th><th>Duration</th><th>Notes</th></tr></thead><tbody>'+data.sessions.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(s=>'<tr><td>'+esc(s.date)+'</td><td>'+esc(s.focus)+'</td><td>'+esc(s.hours)+'h</td><td>'+esc(s.notes||'—')+'</td></tr>').join('')+'</tbody></table></div>':empty('⚡','No sessions yet','Log your first practice session to start tracking progress.');
+ document.getElementById('riderCount').textContent=data.riders.length+' rider'+(data.riders.length===1?'':'s');
+ document.getElementById('riderList').innerHTML=data.riders.map(r=>'<div class="rider-row"><div class="avatar">'+esc(r.name.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase())+'</div><div class="grow"><strong>'+esc(r.name)+' <span class="muted">#'+esc(r.number)+'</span></strong><small>'+esc(r.team||'Independent')+' · '+esc(r.className||'Rider')+'</small></div>'+(r.id!=='james'?'<button class="btn small" data-remove-rider="'+esc(r.id)+'">Remove</button>':'<span class="pill">YOU</span>')+'</div>').join('');
+ document.getElementById('eventList').innerHTML=data.events.length?'<div class="table-wrap"><table><thead><tr><th>Date</th><th>Event</th><th>Location</th></tr></thead><tbody>'+data.events.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(v=>'<tr><td>'+esc(v.date)+'</td><td>'+esc(v.name)+'</td><td>'+esc(v.location||'—')+'</td></tr>').join('')+'</tbody></table></div>':empty('📅','No events added','Add an upcoming race or practice date to your calendar.');
+}
+function ordinal(n){n=Number(n);if(!n)return '—';return n+(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-remove-rider]');if(b){data.riders=data.riders.filter(r=>r.id!==b.dataset.removeRider);save();toast('Rider removed')}});
+function openForm(type){
+ const configs={
+ race:{title:'Add race result',fields:[['event','Event / track','text','e.g. Chehalem Valley BMX'],['date','Race date','date',new Date().toISOString().slice(0,10)],['className','Class','text','e.g. 10 Intermediate'],['place','Finish position','number','1']]},
+ session:{title:'Log practice session',fields:[['date','Practice date','date',new Date().toISOString().slice(0,10)],['focus','Training focus','select',['Gate starts','Sprints','Corners','Manuals & bike skills','Full laps','Strength & conditioning','Other']],['hours','Duration (hours)','number','1'],['notes','Notes / goals','text','What did you work on?']]},
+ rider:{title:'Add rider',fields:[['name','Rider name','text','Full name'],['number','Race number','text','Number plate'],['team','Team / track','text','Team or home track'],['className','Class','text','Racing class']]},
+ event:{title:'Add calendar event',fields:[['name','Event name','text','Race or practice'],['date','Date','date',new Date().toISOString().slice(0,10)],['location','Track / location','text','Where is it?']]}
+ };
+ const c=configs[type];if(!c)return;
+ const fields=c.fields.map(([id,label,kind,placeholder])=>'<div class="field '+(id==='notes'?'full':'')+'"><label for="f-'+id+'">'+label.toUpperCase()+'</label>'+(kind==='select'?'<select id="f-'+id+'">'+placeholder.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select>':'<input id="f-'+id+'" type="'+kind+'" '+(kind==='number'?'min="0.1" step="0.1"':'')+' placeholder="'+(kind==='date'?'':esc(placeholder))+'" '+(kind==='date'?'value="'+placeholder+'"':'')+' required>')+'</div>').join('');
+ const modal=document.createElement('div');modal.id='formModal';modal.style.cssText='position:fixed;inset:0;background:#000b;z-index:30;display:grid;place-items:center;padding:16px';
+ modal.innerHTML='<div class="card" style="width:min(520px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 80px #000"><div class="card-head"><h3>'+c.title+'</h3><button class="btn small" id="closeForm">✕</button></div><form id="entryForm"><div class="form-grid">'+fields+'</div><div class="form-actions"><button type="button" class="btn" id="cancelForm">Cancel</button><button class="btn primary" type="submit">Save entry</button></div></form></div>';
+ document.body.appendChild(modal);const close=()=>modal.remove();modal.querySelector('#closeForm').onclick=close;modal.querySelector('#cancelForm').onclick=close;modal.addEventListener('click',e=>{if(e.target===modal)close()});
+ modal.querySelector('form').onsubmit=e=>{e.preventDefault();const v={};c.fields.forEach(([id])=>v[id]=modal.querySelector('#f-'+id).value.trim());if(type==='race'){if(!v.event||!v.date||!v.place||Number(v.place)<1)return;data.results.push({...v,id:crypto.randomUUID()})}if(type==='session'){if(!v.date||!v.hours||Number(v.hours)<=0)return;data.sessions.push({...v,id:crypto.randomUUID()})}if(type==='rider'){if(!v.name)return;data.riders.push({...v,id:crypto.randomUUID()})}if(type==='event'){if(!v.name||!v.date)return;data.events.push({...v,id:crypto.randomUUID()})}close();save();toast('Saved to your BMX PRO log')};
+}
+render();
+</script>
+</body>
+</html>
