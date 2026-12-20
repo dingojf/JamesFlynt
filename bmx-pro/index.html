@@ -227,10 +227,10 @@ async function importSqorzEvent() {
       const record = {source:"sqorz",external_event_id:id,event_name:eventName,track_name:trackName||null,event_date:eventDate,event_url:"https://our.sqorz.com/event/"+id,location:trackName||null,metadata:raw};
       const {data:existing,error:findError} = await supabaseClient.from("bmx_race_events").select("id").eq("source","sqorz").eq("external_event_id",id).maybeSingle();
       if (findError) throw findError;
-      const write = existing
-        ? await supabaseClient.from("bmx_race_events").update(record).eq("id",existing.id)
-        : await supabaseClient.from("bmx_race_events").insert(record);
-      if (write.error) throw write.error;
+      if (!existing) {
+        const write = await supabaseClient.from("bmx_race_events").insert(record);
+        if (write.error) throw write.error;
+      }
       saved = true;
     }
     preview.textContent = JSON.stringify(raw,null,2); preview.style.display = "block";
