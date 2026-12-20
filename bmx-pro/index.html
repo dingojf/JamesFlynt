@@ -67,6 +67,17 @@ main{min-width:0}.topbar{height:76px;border-bottom:1px solid var(--line);display
 <section class="page" id="page-results">
   <div class="page-head"><div><div class="eyebrow">RACE DAY DATA</div><h1>Race results</h1><p>Keep track of every gate drop and finish.</p></div><button class="btn primary" data-action="race">＋ Add result</button></div>
   <div class="card"><div class="card-head"><h3>Your race history</h3><span class="muted" id="resultCount">0 results</span></div><div id="resultsTable" class="empty"><div class="empty-icon">🏆</div><strong>Your race history starts here</strong>Record your first race result to see it here.</div></div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="card-head"><h3>Import live timing from Sqorz</h3><span class="pill">PUBLIC DATA</span></div>
+    <p class="muted">Paste a Sqorz event ID from an event link. FULLSEND will fetch the published event JSON and keep the source attached to the event record.</p>
+    <div class="form-grid">
+      <div class="field"><label for="sqorzEventId">SQORZ EVENT ID</label><input id="sqorzEventId" type="text" inputmode="text" placeholder="Paste the ID from our.sqorz.com"></div>
+      <div class="field" style="align-content:end"><button class="btn primary" id="sqorzImportBtn" type="button">Fetch event data</button></div>
+    </div>
+    <div id="sqorzImportStatus" class="muted" style="font-size:12px;margin-top:12px" aria-live="polite"></div>
+    <pre id="sqorzPreview" style="display:none;white-space:pre-wrap;overflow:auto;max-height:320px;background:#0c110d;border:1px solid var(--line);border-radius:10px;padding:12px;color:#c8d6c9;font-size:11px"></pre>
+  </div>
 </section>
 <section class="page" id="page-training">
   <div class="page-head"><div><div class="eyebrow">GET FASTER EVERY SESSION</div><h1>Training log</h1><p>Record practice, work on goals and watch your consistency grow.</p></div><button class="btn primary" data-action="session">＋ Log session</button></div>
@@ -158,6 +169,72 @@ function openForm(type){
  document.body.appendChild(modal);const close=()=>modal.remove();modal.querySelector('#closeForm').onclick=close;modal.querySelector('#cancelForm').onclick=close;modal.addEventListener('click',e=>{if(e.target===modal)close()});
  modal.querySelector('form').onsubmit=e=>{e.preventDefault();const v={};c.fields.forEach(([id])=>v[id]=modal.querySelector('#f-'+id).value.trim());if(type==='race'){if(!v.event||!v.date||!v.place||Number(v.place)<1)return;const lapTimes=(v.lapTimes||'').split(',').map(x=>Number(x.trim())).filter(x=>Number.isFinite(x)&&x>0);delete v.lapTimes;data.results.push({...v,lapTimes,id:crypto.randomUUID()})}if(type==='session'){if(!v.date||!v.hours||Number(v.hours)<=0)return;data.sessions.push({...v,id:crypto.randomUUID()})}if(type==='rider'){if(!v.name)return;data.riders.push({...v,id:crypto.randomUUID()})}if(type==='event'){if(!v.name||!v.date)return;data.events.push({...v,id:crypto.randomUUID()})}close();save();toast('Saved to your FULLSEND BMX log')};
 }
+
+function sqorzPickText(root, keys) {
+  const wanted = new Set(keys.map(x => x.toLowerCase()));
+  const seen = new Set();
+  const walk = (value, depth=0) => {
+    if (!value || typeof value !== "object" || depth > 7 || seen.has(value)) return "";
+    seen.add(value);
+    for (const [key, val] of Object.entries(value)) {
+      if (wanted.has(key.toLowerCase()) && (typeof val === "string" || typeof val === "number") && String(val).trim()) return String(val).trim();
+    }
+    for (const val of Object.values(value)) { const found = walk(val, depth+1); if (found) return found; }
+    return "";
+  };
+  return walk(root);
+}
+function sqorzCountTimingFields(root) {
+  let count = 0; const seen = new Set();
+  const walk = (v, d=0) => {
+    if (!v || typeof v !== "object" || d>9 || seen.has(v)) return;
+    seen.add(v);
+    if (!Array.isArray(v) && Object.keys(v).some(k => /lap.?time|transponder.?time|finish.?time|elapsed.?time/i.test(k))) count++;
+    Object.values(v).forEach(x => walk(x,d+1));
+  };
+  walk(root); return count;
+}
+async function importSqorzEvent() {
+  const input = document.getElementById("sqorzEventId");
+  const status = document.getElementById("sqorzImportStatus");
+  const preview = document.getElementById("sqorzPreview");
+  const button = document.getElementById("sqorzImportBtn");
+  const id = (input?.value || "").trim();
+  if (!/^[a-f0-9]{16,32}$/i.test(id)) { status.textContent = "Enter the event ID from a Sqorz event URL."; return; }
+  button.disabled = true; button.textContent = "Fetching…"; status.textContent = "Connecting to the published Sqorz event…"; preview.style.display = "none";
+  try {
+    const response = await fetch("/.netlify/functions/sqorz-event?id=" + encodeURIComponent(id));
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Sqorz request failed.");
+    const raw = result.data;
+    const eventName = sqorzPickText(raw, ["eventName","event_name","name","title","eventTitle"]) || ("Sqorz event " + id);
+    const trackName = sqorzPickText(raw, ["trackName","track_name","track","venue","venueName"]);
+    const dateText = sqorzPickText(raw, ["eventDate","event_date","date","startDate","start_date"]);
+    const eventDate = dateText && /^\d{4}-\d{2}-\d{2}/.test(dateText) ? dateText.slice(0,10) : null;
+    const timingFields = sqorzCountTimingFields(raw);
+    let saved = false;
+    if (supabaseUser) {
+      const record = {source:"sqorz",external_event_id:id,event_name:eventName,track_name:trackName||null,event_date:eventDate,event_url:"https://our.sqorz.com/event/"+id,location:trackName||null,metadata:raw};
+      const {data:existing,error:findError} = await supabaseClient.from("bmx_race_events").select("id").eq("source","sqorz").eq("external_event_id",id).maybeSingle();
+      if (findError) throw findError;
+      const write = existing
+        ? await supabaseClient.from("bmx_race_events").update(record).eq("id",existing.id)
+        : await supabaseClient.from("bmx_race_events").insert(record);
+      if (write.error) throw write.error;
+      saved = true;
+    }
+    preview.textContent = JSON.stringify(raw,null,2); preview.style.display = "block";
+    status.textContent = "Fetched " + eventName + (trackName ? " · " + trackName : "") + ". " + timingFields + " timing-related field group(s) detected. " + (saved ? "Event source saved to your FULLSEND database." : "Sign in to save this event to your FULLSEND account.") + " The raw source data is shown below so the result format can be mapped accurately.";
+    if (saved) toast("Sqorz event connected");
+  } catch (error) {
+    status.textContent = "Import failed: " + (error.message || "Unknown error");
+  } finally {
+    button.disabled = false; button.textContent = "Fetch event data";
+  }
+}
+document.getElementById("sqorzImportBtn")?.addEventListener("click",importSqorzEvent);
+document.getElementById("sqorzEventId")?.addEventListener("keydown",e=>{if(e.key==="Enter")importSqorzEvent()});
+
 render();
 const params=new URLSearchParams(location.search);if(params.get("rider")){go("public");openPublicProfile(params.get("rider"))}else{renderProfilePublish()}
 </script>
